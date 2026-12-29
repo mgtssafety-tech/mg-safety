@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>MG토탈서비스 | MG안전관리 (월간 안전점검)</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0B2A5B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MG안전관리" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            mgNavy: '#0B2A5B',
+            mgBlue: '#0077C8',
+            mgTeal: '#0D7C8C',
+            mgBg: '#F1F5F9',
+          },
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #E2E8F0;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #app-shell {
+      transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #signature-pad {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    @keyframes slideDownFade {
+      0% { opacity: 0; transform: translate(-50%, -16px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: slideDownFade 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 sm:px-4">
+
+  <!-- 앱 컨테이너: 근로자 모드(480px) / 관리자 모드(1024px) 자동 전환 -->
+  <div id="app-shell" class="w-full max-w-[480px] min-h-screen sm:min-h-[820px] bg-mgBg sm:rounded-3xl sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col relative overflow-hidden">
+
+    <!-- 상단 고정 헤더 -->
+    <header class="bg-mgNavy text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-mgBlue to-mgTeal flex items-center justify-center shadow-inner font-extrabold text-sm tracking-tight">
+            MG
+          </div>
+          <div>
+            <div class="text-[11px] text-sky-200 font-medium leading-none mb-0.5">㈜MG토탈서비스</div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">MG안전관리</h1>
+          </div>
+        </div>
+
+        <!-- 모드 전환 스위치 -->
+        <div class="bg-slate-900/40 p-1 rounded-xl flex items-center border border-white/15">
+          <button id="btn-mode-worker" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-mgNavy shadow">
+            현장 근로자
+          </button>
+          <button id="btn-mode-admin" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-sky-100 hover:text-white flex items-center gap-1">
+            <span id="admin-lock-icon">🔒</span>
+            <span>본사 관리자</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 1. 현장 근로자 모드 영역                                   -->
+    <!-- ========================================================= -->
+    <main id="worker-view" class="flex-1 flex flex-col pb-24">
+
+      <!-- [탭 1] 월간 안전점검 -->
+      <section id="worker-tab-monthly" class="p-4 space-y-4">
+        <!-- 안내 배너 -->
+        <div class="bg-gradient-to-r from-mgBlue to-mgTeal text-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span id="banner-month-badge" class="inline-block text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full mb-1.5">
+                월간 안전점검 · 매월 1회
+              </span>
+              <h2 class="text-lg font-extrabold leading-snug">월간 안전보건 점검표</h2>
+              <p class="text-xs text-sky-100 mt-0.5">직종별 10개 항목 점검 후 서명하시면 본사 시트에 실시간 제출됩니다.</p>
+            </div>
+            <div class="text-3xl select-none" aria-hidden="true">🦺</div>
+          </div>
+        </div>
+
+                <!-- PWA 홈 화면 앱 설치 배너 (이미 앱으로 실행 중이면 자동 숨김) -->
+        <div id="pwa-install-banner" class="hidden bg-white border border-mgBlue/30 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-mgNavy text-white flex items-center justify-center font-extrabold text-xs shrink-0">MG</div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-mgNavy truncate">홈 화면에 앱 아이콘으로 추가</div>
+              <div class="text-[11px] text-slate-500 truncate">매달 QR 없이 바로 열어 점검할 수 있어요</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-pwa-install" type="button"
+              class="px-3 py-1.5 rounded-xl bg-mgBlue hover:bg-mgNavy text-white text-xs font-extrabold transition">
+              설치
+            </button>
+            <button id="btn-pwa-dismiss" type="button" aria-label="닫기"
+              class="w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-100 text-xs font-bold">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- 이전 입력값 자동 복원 안내 -->
+        <div id="auto-fill-banner" class="hidden bg-sky-50 border border-sky-200 text-mgNavy rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <span>✨ <strong>이전 입력 정보</strong>(사업장·직종·성명)를 자동으로 불러왔습니다.</span>
+          <button id="btn-clear-saved-profile" type="button" class="shrink-0 font-bold text-slate-500 hover:text-rose-600 underline">
+            초기화
+          </button>
+        </div>
+
+        <!-- Step 1: 사업장 검색 및 선택 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="monthly-site" class="block text-base font-extrabold text-mgNavy">
+              1. 근무 사업장 선택 <span class="text-rose-600">*</span>
+            </label>
+            <span id="current-month-label" class="text-xs font-extrabold text-mgTeal bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
+              월간점검
+            </span>
+          </div>
+          <!-- 사업장 검색 입력창 -->
+          <div class="relative">
+            <input id="monthly-site-search" type="text" placeholder="🔍 사업장명 검색 (예: 중앙회, 성남, 울산...)"
+              class="w-full h-11 pl-3.5 pr-16 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50 focus:bg-white focus:border-mgBlue focus:outline-none" />
+            <span id="monthly-site-count" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+              135개소
+            </span>
+          </div>
+          <select id="monthly-site"
+            class="w-full h-12 px-3.5 rounded-xl border-2 border-slate-300 text-base font-semibold text-slate-800 bg-white focus:border-mgBlue focus:outline-none">
+          </select>
+          <input id="monthly-site-custom" type="text" placeholder="사업장명을 직접 입력해 주세요"
+            class="hidden w-full h-12 px-3.5 rounded-xl border-2 border-mgBlue text-base font-medium bg-sky-50/40 focus:outline-none" />
+        </div>
+
+        <!-- Step 2: 직종 선택 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <div class="text-base font-extrabold text-mgNavy">
+              2. 담당 직종 선택 <span class="text-rose-600">*</span>
+            </div>
+            <span class="text-[11px] text-slate-500">전산유지보수·해설사 → 안내·특정직</span>
+          </div>
+          <div id="role-buttons" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Step 3: 직종별 월간점검 체크리스트 (10개 항목) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-extrabold text-mgNavy">3. 월간 핵심 안전점검</h3>
+              <span id="checklist-role-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-mgBlue">시설직 · 10항목</span>
+            </div>
+            <button id="btn-all-good" type="button"
+              class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition">
+              ✔ 전체 양호 초기화
+            </button>
+          </div>
+          <div class="text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 space-y-1">
+            <div>기본값은 <strong>양호</strong>이며, 이상 항목은 <strong>주의·개선필요</strong>, 현장에 없는 항목은 <strong>해당사항 없음</strong>을 눌러주세요.</div>
+            <div id="checklist-summary-pill" class="font-extrabold text-emerald-700 text-right">양호 10 · 주의 0 · 해당없음 0</div>
+          </div>
+          <div id="checklist-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Step 4: 특이사항 / 개선 요청사항 (주의 선택 시 필수 입력 유도) -->
+        <div id="opinion-card" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5 transition">
+          <label for="monthly-opinion" class="block text-base font-extrabold text-mgNavy">
+            4. 월간 특이사항 및 안전 개선 건의
+            <span id="opinion-required-badge" class="hidden ml-1 text-xs font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">필수 입력 *</span>
+          </label>
+          <p id="opinion-guide-box" class="text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
+            📌 주의·개선필요 항목의 상세 위치나 현장 건의사항을 적어주세요. (이상 없을 시 '특이사항 없음' 기재)
+          </p>
+          <textarea id="monthly-opinion" rows="3"
+            placeholder="예: 지하 2층 기계실 조명 1개소 불량 교체 요청, 보호구 추가 지급 요청 등"
+            class="w-full p-3.5 rounded-xl border-2 border-slate-300 text-base focus:border-mgBlue focus:outline-none resize-none transition"></textarea>
+        </div>
+
+        <!-- Step 5: 점검자 성명 및 전자서명 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+          <div>
+            <label for="monthly-worker-name" class="block text-base font-extrabold text-mgNavy mb-2">
+              5. 점검자 성명 <span class="text-rose-600">*</span>
+            </label>
+            <input id="monthly-worker-name" type="text" placeholder="성명을 입력하세요 (예: 홍길동)"
+              class="w-full h-12 px-3.5 rounded-xl border-2 border-slate-300 text-base font-semibold focus:border-mgBlue focus:outline-none" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-base font-extrabold text-mgNavy">
+                6. 전자서명 (손가락으로 서명) <span class="text-rose-600">*</span>
+              </span>
+              <button id="btn-clear-sig" type="button"
+                class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 transition">
+                다시 쓰기
+              </button>
+            </div>
+            <div class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 overflow-hidden">
+              <canvas id="signature-pad" class="w-full h-40 block"></canvas>
+              <div id="sig-placeholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 text-sm font-medium">
+                여기에 서명해 주세요
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 제출 버튼 -->
+        <button id="btn-submit-monthly" type="button"
+          class="w-full py-4 rounded-2xl bg-mgNavy hover:bg-mgBlue active:scale-[0.99] text-white text-lg font-extrabold shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+          <span>✅ 월간 안전점검 제출 완료</span>
+        </button>
+      </section>
+
+      <!-- [탭 2] 위험제보 (안전신문고) -->
+      <section id="worker-tab-report" class="hidden p-4 space-y-4">
+        <div class="bg-gradient-to-r from-rose-600 to-orange-500 text-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="inline-block text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full mb-1.5">
+                실시간 본사 직통 접수
+              </span>
+              <h2 class="text-lg font-extrabold leading-snug">현장 위험제보 (안전신문고)</h2>
+              <p class="text-xs text-rose-100 mt-0.5">위험한 곳을 발견하면 사진과 함께 바로 제보해 주세요.</p>
+            </div>
+            <div class="text-3xl select-none" aria-hidden="true">🚨</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
+          <div class="space-y-2">
+            <label for="report-site" class="block text-base font-extrabold text-mgNavy">
+              사업장 선택 <span class="text-rose-600">*</span>
+            </label>
+            <div class="relative">
+              <input id="report-site-search" type="text" placeholder="🔍 사업장명 검색..."
+                class="w-full h-11 pl-3.5 pr-16 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50 focus:bg-white focus:border-mgBlue focus:outline-none" />
+              <span id="report-site-count" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                135개소
+              </span>
+            </div>
+            <select id="report-site"
+              class="w-full h-12 px-3.5 rounded-xl border-2 border-slate-300 text-base font-semibold bg-white focus:border-mgBlue focus:outline-none">
+            </select>
+          </div>
+
+          <div>
+            <label for="report-location" class="block text-base font-extrabold text-mgNavy mb-1.5">
+              상세 위치 <span class="text-rose-600">*</span>
+            </label>
+            <input id="report-location" type="text" placeholder="예: 지하 2층 기계실 입구, 3층 계단"
+              class="w-full h-12 px-3.5 rounded-xl border-2 border-slate-300 text-base focus:border-mgBlue focus:outline-none" />
+          </div>
+
+          <div>
+            <span class="block text-base font-extrabold text-mgNavy mb-2">위험 유형 <span class="text-rose-600">*</span></span>
+            <div id="report-type-group" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <div>
+            <span class="block text-base font-extrabold text-mgNavy mb-2">긴급도 <span class="text-rose-600">*</span></span>
+            <div id="report-urgency-group" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-base font-extrabold text-mgNavy">현장 사진 첨부</span>
+              <span class="text-[11px] font-bold text-mgTeal bg-teal-50 px-2 py-0.5 rounded-full">자동 용량 압축</span>
+            </div>
+            <label class="flex flex-col items-center justify-center w-full h-28 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer transition">
+              <span class="text-2xl mb-1">📸</span>
+              <span class="text-sm font-bold text-slate-700">사진 촬영 또는 앨범에서 선택</span>
+              <span class="text-xs text-slate-400 mt-0.5">고화질 사진도 자동으로 가볍게 압축되어 전송됩니다</span>
+              <input id="report-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <div id="report-photo-preview-wrap" class="hidden mt-3 relative rounded-2xl overflow-hidden border border-slate-200">
+              <img id="report-photo-preview" src="" alt="첨부된 현장 사진" class="w-full h-48 object-cover" />
+              <div id="report-photo-meta" class="absolute bottom-2 left-2 bg-slate-900/75 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg"></div>
+              <button id="btn-remove-photo" type="button"
+                class="absolute top-2 right-2 bg-slate-900/75 text-white text-xs font-bold px-2.5 py-1 rounded-lg">
+                삭제
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="report-desc" class="block text-base font-extrabold text-mgNavy mb-1.5">
+              위험 내용 설명 <span class="text-rose-600">*</span>
+            </label>
+            <textarea id="report-desc" rows="3" placeholder="어떤 위험이 있는지 간단히 적어주세요."
+              class="w-full p-3.5 rounded-xl border-2 border-slate-300 text-base focus:border-mgBlue focus:outline-none resize-none"></textarea>
+          </div>
+
+          <div>
+            <label for="report-reporter" class="block text-base font-extrabold text-mgNavy mb-1.5">
+              제보자 성명 (선택)
+            </label>
+            <input id="report-reporter" type="text" placeholder="익명 제보 가능"
+              class="w-full h-12 px-3.5 rounded-xl border-2 border-slate-300 text-base focus:border-mgBlue focus:outline-none" />
+          </div>
+        </div>
+
+        <button id="btn-submit-report" type="button"
+          class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-lg font-extrabold shadow-lg transition disabled:opacity-60 disabled:cursor-not-allowed">
+          🚨 위험제보 접수하기
+        </button>
+      </section>
+
+      <!-- [탭 3] 제출내역 & 긴급안내 -->
+      <section id="worker-tab-history" class="hidden p-4 space-y-4">
+        <div class="bg-mgNavy text-white rounded-2xl p-4 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold">📞 긴급 연락 및 안전 안내</h2>
+            <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">24시간 대응</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="tel:070-8645-0276" class="bg-white/10 hover:bg-white/20 rounded-xl p-3 flex flex-col gap-1 transition">
+              <span class="text-xs text-sky-200 font-medium">본사 안전관리팀</span>
+              <span class="text-base font-extrabold">070-8645-0276</span>
+            </a>
+            <a href="tel:119" class="bg-rose-600 hover:bg-rose-500 rounded-xl p-3 flex flex-col gap-1 transition">
+              <span class="text-xs text-rose-100 font-medium">화재 · 응급구조</span>
+              <span class="text-base font-extrabold">긴급 119</span>
+            </a>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3 text-xs text-sky-100 space-y-1 leading-relaxed">
+            <div class="font-bold text-white">☀️ 폭염 · ❄️ 한파 행동요령</div>
+            <p>• 체감온도 31℃ 이상: 물·그늘·휴식 확보 / 33℃ 이상: 매 2시간마다 20분 휴식</p>
+            <p>• 한파주의보 발령 시: 방한복·장갑 착용, 옥외 단독작업 금지 및 따뜻한 음료 섭취</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-mgNavy">📋 최근 월간 안전점검 내역</h3>
+            <span id="history-monthly-count" class="text-xs font-bold text-mgBlue bg-sky-50 px-2.5 py-1 rounded-full">0건</span>
+          </div>
+          <div id="worker-monthly-history-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-mgNavy">🚨 최근 위험제보 내역</h3>
+            <span id="history-report-count" class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">0건</span>
+          </div>
+          <div id="worker-report-history-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- 근로자 모드 하단 고정 탭바 -->
+      <nav class="fixed sm:absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-3 gap-1 z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+        <button type="button" data-worker-tab="monthly"
+          class="worker-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-mgBlue bg-sky-50 font-extrabold transition">
+          <span class="text-xl leading-none mb-1">📋</span>
+          <span class="text-xs">월간 안전점검</span>
+        </button>
+        <button type="button" data-worker-tab="report"
+          class="worker-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-bold transition">
+          <span class="text-xl leading-none mb-1">🚨</span>
+          <span class="text-xs">위험제보</span>
+        </button>
+        <button type="button" data-worker-tab="history"
+          class="worker-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-bold transition">
+          <span class="text-xl leading-none mb-1">📂</span>
+          <span class="text-xs">내역·긴급안내</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 2. 본사 관리자 대시보드 모드 영역                          -->
+    <!-- ========================================================= -->
+    <main id="admin-view" class="hidden flex-1 p-4 sm:p-6 space-y-5 overflow-y-auto">
+      <!-- 상단 타이틀 & 실시간 동기화/잠금 버튼 -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-extrabold text-mgNavy">본사 안전관리 통합 대시보드</h2>
+            <span id="sheet-sync-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">
+              연결 대기중
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">구글 시트 실시간 조회 · 전국 현장 월간 안전점검 및 위험제보 통합 현황</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-sync-sheet" type="button"
+            class="text-xs font-extrabold px-3.5 py-2 rounded-xl bg-mgBlue hover:bg-mgNavy text-white shadow-sm transition flex items-center gap-1.5">
+            <span>🔄 시트 새로고침</span>
+          </button>
+          <button id="btn-lock-admin" type="button"
+            class="text-xs font-bold px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+            🔒 잠금
+          </button>
+        </div>
+      </div>
+
+      <!-- 월별 조회 필터 바 -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-extrabold text-mgNavy">📅 조회 월 선택</span>
+          <select id="admin-month-select"
+            class="h-9 px-3 rounded-xl border-2 border-mgBlue/40 text-xs sm:text-sm font-extrabold text-mgNavy bg-sky-50/50 focus:border-mgBlue focus:outline-none">
+          </select>
+        </div>
+        <span id="admin-month-hint" class="text-xs text-slate-500">선택한 월 기준으로 제출률·현장 현황·증빙 대장이 집계됩니다.</span>
+      </div>
+
+      <!-- KPI 카드 4개 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div id="kpi-rate-title" class="text-xs font-bold text-slate-500">선택 월 현장 제출률</div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-rate" class="text-2xl sm:text-3xl font-extrabold text-mgBlue">0%</span>
+            <span id="kpi-rate-sub" class="text-xs font-semibold text-slate-400">(0/0개소)</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div id="kpi-total-title" class="text-xs font-bold text-slate-500">선택 월 점검 제출</div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-mgTeal">0</span>
+            <span class="text-xs font-semibold text-slate-500">건</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-bold text-slate-500">주의 · 개선필요 점검</div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-caution" class="text-2xl sm:text-3xl font-extrabold text-amber-600">0</span>
+            <span class="text-xs font-semibold text-slate-500">건</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="text-xs font-bold text-slate-500">미조치 위험제보 (전체)</div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-pending-reports" class="text-2xl sm:text-3xl font-extrabold text-rose-600">0</span>
+            <span class="text-xs font-semibold text-slate-500">건</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 관리자 서브 탭 -->
+      <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-3 gap-1.5">
+        <button type="button" data-admin-tab="sites"
+          class="admin-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold bg-mgNavy text-white shadow transition">
+          현장별 월간 현황
+        </button>
+        <button type="button" data-admin-tab="evidences"
+          class="admin-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          월간점검 · 서명 대장
+        </button>
+        <button type="button" data-admin-tab="reports"
+          class="admin-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          위험제보 조치 관리
+        </button>
+      </div>
+
+      <!-- [탭 A] 현장별 월간 현황 (QR 배포 열 삭제 + 사업장 검색/필터 강화) -->
+      <section id="admin-tab-sites" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-mgNavy">관리 사업장 월간점검 제출 현황</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="admin-site-search" type="text" placeholder="🔍 현장명 검색..."
+              class="h-8 px-3 rounded-lg border border-slate-300 text-xs font-medium focus:border-mgBlue focus:outline-none w-40 sm:w-48" />
+            <div class="flex items-center gap-1">
+              <button type="button" data-site-filter="all" class="site-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-mgBlue text-white">전체</button>
+              <button type="button" data-site-filter="done" class="site-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">제출완료</button>
+              <button type="button" data-site-filter="missing" class="site-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">미제출</button>
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[540px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-extrabold text-slate-500 bg-slate-50">
+                <th class="py-2.5 px-3 rounded-tl-xl">현장명</th>
+                <th class="py-2.5 px-3">구분</th>
+                <th class="py-2.5 px-3">최근 제출일시</th>
+                <th class="py-2.5 px-3 text-center">제출 건수</th>
+                <th class="py-2.5 px-3 text-center rounded-tr-xl">제출 상태</th>
+              </tr>
+            </thead>
+            <tbody id="admin-sites-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- [탭 B] 월간점검 · 전자서명 대장 -->
+      <section id="admin-tab-evidences" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-mgNavy">월간 안전점검 · 전자서명 대장</h3>
+            <p class="text-xs text-slate-500">선택 월의 구글 시트 실시간 적재 데이터 (3년 보존 대응)</p>
+          </div>
+          <button id="btn-export-csv" type="button"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5">
+            <span>📥 엑셀(CSV) 다운로드</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-extrabold text-slate-500 bg-slate-50">
+                <th class="py-2.5 px-3 rounded-tl-xl">제출 일시</th>
+                <th class="py-2.5 px-3">점검월</th>
+                <th class="py-2.5 px-3">현장명</th>
+                <th class="py-2.5 px-3">직종 / 성명</th>
+                <th class="py-2.5 px-3">점검결과</th>
+                <th class="py-2.5 px-3">특이사항 / 건의</th>
+                <th class="py-2.5 px-3 text-center rounded-tr-xl">서명 증빙</th>
+              </tr>
+            </thead>
+            <tbody id="admin-evidences-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- [탭 C] 위험제보 조치 관리 -->
+      <section id="admin-tab-reports" class="hidden space-y-3">
+        <div id="admin-reports-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 모달 1: 본사 관리자 비밀번호 잠금 모달                     -->
+  <!-- ========================================================= -->
+  <div id="modal-admin-auth" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-mgNavy/10 text-mgNavy flex items-center justify-center text-2xl mx-auto">🔐</div>
+      <div>
+        <h3 class="text-lg font-extrabold text-mgNavy">본사 관리자 인증</h3>
+        <p class="text-xs text-slate-500 mt-1">안전관리팀 전용 대시보드입니다.<br>관리자 비밀번호를 입력해 주세요.</p>
+      </div>
+      <div class="space-y-2">
+        <input id="admin-pw-input" type="password" inputmode="text" placeholder="비밀번호 입력"
+          class="w-full h-12 px-4 rounded-xl border-2 border-slate-300 text-center text-base font-bold tracking-widest focus:border-mgBlue focus:outline-none" />
+        <p id="admin-pw-error" class="hidden text-xs font-bold text-rose-600">비밀번호가 일치하지 않습니다.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cancel-auth" type="button"
+          class="py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 transition">
+          취소
+        </button>
+        <button id="btn-confirm-auth" type="button"
+          class="py-3 rounded-xl bg-mgNavy text-white font-extrabold text-sm hover:bg-mgBlue transition">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 모달 2: 제출 완료 확인증 모달                              -->
+  <!-- ========================================================= -->
+  <div id="modal-receipt" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto">✓</div>
+        <h3 class="text-xl font-extrabold text-mgNavy">월간점검 제출 완료!</h3>
+        <p id="rcpt-sync-msg" class="text-xs text-slate-500">본사 구글 시트에 실시간 저장되었습니다.</p>
+      </div>
+      <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-sm space-y-2">
+        <div class="flex justify-between"><span class="text-slate-500">제출 시각</span><strong id="rcpt-time" class="text-slate-800"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">점검월</span><strong id="rcpt-month" class="text-mgTeal"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">사업장</span><strong id="rcpt-site" class="text-mgNavy"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">직종 / 성명</span><strong id="rcpt-worker" class="text-slate-800"></strong></div>
+        <div class="pt-2 border-t border-slate-200">
+          <div class="text-xs text-slate-500 mb-1.5">점검자 전자서명</div>
+          <div class="bg-white rounded-xl border border-slate-200 p-2 flex justify-center">
+            <img id="rcpt-sig" src="" alt="전자서명" class="h-20 object-contain" />
+          </div>
+        </div>
+      </div>
+      <button id="btn-close-receipt" type="button"
+        class="w-full py-3.5 rounded-2xl bg-mgNavy hover:bg-mgBlue text-white font-extrabold text-base transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+    <!-- 모달 3: 아이폰(iOS) 홈 화면 추가 안내 모달 -->
+  <div id="modal-ios-pwa" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-sky-100 text-mgBlue flex items-center justify-center text-2xl mx-auto">📲</div>
+        <h3 class="text-base font-extrabold text-mgNavy">아이폰 홈 화면에 추가하기</h3>
+        <p class="text-xs text-slate-500">Safari 브라우저에서 2번만 누르면 앱처럼 설치됩니다.</p>
+      </div>
+      <ol class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs text-slate-700 space-y-2 leading-relaxed">
+        <li><strong>1.</strong> 화면 맨 아래 중앙의 <strong>공유 버튼(⬆️)</strong>을 누르세요.</li>
+        <li><strong>2.</strong> 메뉴를 아래로 내려 <strong>[홈 화면에 추가]</strong>를 누르고 우측 상단 <strong>[추가]</strong>를 선택하세요.</li>
+      </ol>
+      <button id="btn-close-ios-pwa" type="button"
+        class="w-full py-3 rounded-xl bg-mgNavy text-white font-extrabold text-sm hover:bg-mgBlue transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast-box" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl">
+    알림 메시지
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * MG안전관리 월간 안전점검 웹앱 v3.3 (PWA 지원)
+     * - 사업장 실시간 검색 + 마지막 입력값(사업장·직종·성명) 자동 기억
+     * - 직종별 10개 항목 (양호 / 주의·개선필요 / 해당사항 없음)
+     * - '주의·개선필요' 선택 시 특이사항 필수 입력 유도 및 검증
+     * - 위험제보 사진 자동 리사이징·압축 (최대 1024px, JPEG 75%)
+     * - 관리자 대시보드: QR 배포 열 삭제 + 월별 조회 + 현장 검색
+     * =========================================================================
+     */
+
+    // [설정 1] Google Apps Script 웹 앱 URL
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyRa5Xm1NFjBYOHvUcHMFFsd5_4HpA2naiT7z2CTzjD4Txl6iuJ7SOMEFc6_3TSjmRGzA/exec';
+
+    // [설정 2] 본사 관리자 비밀번호 (원하는 비밀번호로 변경 가능)
+    const ADMIN_PASSWORD = '1234';
+
+    // Google Apps Script 통신 함수
+    async function sendToGoogleSheet(payload) {
+      if (!GAS_WEBAPP_URL) return { status: 'skipped' };
+      const res = await fetch(GAS_WEBAPP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      return await res.json();
+    }
+
+    async function fetchFromGoogleSheet() {
+      if (!GAS_WEBAPP_URL) return null;
+      const res = await fetch(`${GAS_WEBAPP_URL}?t=${Date.now()}`, {
+        method: 'GET',
+      });
+      return await res.json();
+    }
+
+    // 1. 관리 사업장 마스터 (총 135개소: 중앙회 15 / 지역금고 120)
+    const MANAGED_SITES = [
+      { id: 's1', name: '중앙회 본부', category: '중앙회' },
+      { id: 's2', name: '부산지역본부', category: '중앙회' },
+      { id: 's3', name: '대구지역본부', category: '중앙회' },
+      { id: 's4', name: '인천지역본부', category: '중앙회' },
+      { id: 's5', name: '광주전남지역본부', category: '중앙회' },
+      { id: 's6', name: '대전세종충남지역본부', category: '중앙회' },
+      { id: 's7', name: '울산경남지역본부', category: '중앙회' },
+      { id: 's8', name: '새마을금고역사관', category: '중앙회' },
+      { id: 's9', name: '경기지역본부', category: '중앙회' },
+      { id: 's10', name: '강원도지역본부', category: '중앙회' },
+      { id: 's11', name: '충북지역본부', category: '중앙회' },
+      { id: 's12', name: '전북지역본부', category: '중앙회' },
+      { id: 's13', name: 'MG인재개발원', category: '중앙회' },
+      { id: 's14', name: '제주연수원', category: '중앙회' },
+      { id: 's15', name: '중앙회IT센터', category: '중앙회' },
+
+      // [지역금고 120개소]
+      { id: 's16', name: 'MG신용정보빌딩', category: '지역금고' },
+      { id: 's17', name: 'MG파이낸스센터', category: '지역금고' },
+      { id: 's18', name: '성남수정새마을금고', category: '지역금고' },
+      { id: 's19', name: '화성새마을금고', category: '지역금고' },
+      { id: 's20', name: '광명동부새마을금고', category: '지역금고' },
+      { id: 's21', name: '군포새마을금고', category: '지역금고' },
+      { id: 's22', name: '노원새마을금고', category: '지역금고' },
+      { id: 's23', name: '성남중부새마을금고', category: '지역금고' },
+      { id: 's24', name: '제주연수원프론트', category: '지역금고' },
+      { id: 's25', name: '일산새마을금고', category: '지역금고' },
+      { id: 's26', name: '새마을금고복지회', category: '지역금고' },
+      { id: 's27', name: '성남제일새마을금고빌딩', category: '지역금고' },
+      { id: 's28', name: '안산군자새마을금고', category: '지역금고' },
+      { id: 's29', name: 'MG신용정보J1빌딩', category: '지역금고' },
+      { id: 's30', name: '서수원새마을금고', category: '지역금고' },
+      { id: 's31', name: '서울동부새마을금고', category: '지역금고' },
+      { id: 's33', name: '김해시민새마을금고', category: '지역금고' },
+      { id: 's34', name: '동안새마을금고', category: '지역금고' },
+      { id: 's35', name: '성남동부새마을금고', category: '지역금고' },
+      { id: 's36', name: 'MG스포츠단 식당', category: '지역금고' },
+      { id: 's37', name: '온천새마을금고', category: '지역금고' },
+      { id: 's38', name: '의정부서부새마을금고', category: '지역금고' },
+      { id: 's39', name: '중앙회사내근로복지기금', category: '지역금고' },
+      { id: 's40', name: '청파새마을금고', category: '지역금고' },
+      { id: 's41', name: '한강새마을금고', category: '지역금고' },
+      { id: 's42', name: '(속초)중앙새마을금고', category: '지역금고' },
+      { id: 's43', name: 'MG데이터시스템-전산유지보수', category: '지역금고' },
+      { id: 's44', name: '강북새마을금고', category: '지역금고' },
+      { id: 's45', name: '고양동부새마을금고', category: '지역금고' },
+      { id: 's46', name: '광주새마을금고', category: '지역금고' },
+      { id: 's47', name: '구리새마을금고', category: '지역금고' },
+      { id: 's48', name: '도봉새마을금고', category: '지역금고' },
+      { id: 's49', name: '동촌새마을금고', category: '지역금고' },
+      { id: 's50', name: '명동새마을금고', category: '지역금고' },
+      { id: 's51', name: '반송새마을금고', category: '지역금고' },
+      { id: 's52', name: '새마을금고역사관(해설사)', category: '지역금고' },
+      { id: 's53', name: '서대구새마을금고', category: '지역금고' },
+      { id: 's54', name: '신내동새마을금고', category: '지역금고' },
+      { id: 's55', name: '안산중앙새마을금고', category: '지역금고' },
+      { id: 's56', name: '연산제일새마을금고', category: '지역금고' },
+      { id: 's57', name: '와룡새마을금고', category: '지역금고' },
+      { id: 's58', name: '용마새마을금고', category: '지역금고' },
+      { id: 's59', name: '의정부중앙새마을금고', category: '지역금고' },
+      { id: 's60', name: '장애인 근로지원사업', category: '지역금고' },
+      { id: 's61', name: '평택새마을금고', category: '지역금고' },
+      { id: 's62', name: '홍은새마을금고', category: '지역금고' },
+      { id: 's63', name: '(울산)일산새마을금고', category: '지역금고' },
+      { id: 's64', name: '(울산)중앙새마을금고', category: '지역금고' },
+      { id: 's65', name: 'HD현대중공업새마을금고', category: '지역금고' },
+      { id: 's66', name: 'MG데이터시스템-통합유지보수', category: '지역금고' },
+      { id: 's67', name: 'MG신용정보양화빌딩', category: '지역금고' },
+      { id: 's68', name: 'e-푸른새마을금고', category: '지역금고' },
+      { id: 's69', name: '가재울새마을금고', category: '지역금고' },
+      { id: 's70', name: '강남새마을금고', category: '지역금고' },
+      { id: 's71', name: '강남영동새마을금고', category: '지역금고' },
+      { id: 's72', name: '강릉중부새마을금고', category: '지역금고' },
+      { id: 's73', name: '개봉새마을금고', category: '지역금고' },
+      { id: 's74', name: '경기서부새마을금고', category: '지역금고' },
+      { id: 's75', name: '과천새마을금고', category: '지역금고' },
+      { id: 's76', name: '교남동새마을금고', category: '지역금고' },
+      { id: 's77', name: '금사동새마을금고', category: '지역금고' },
+      { id: 's78', name: '금천새마을금고', category: '지역금고' },
+      { id: 's79', name: '금호새마을금고', category: '지역금고' },
+      { id: 's80', name: '남대전새마을금고', category: '지역금고' },
+      { id: 's81', name: '남울산새마을금고', category: '지역금고' },
+      { id: 's82', name: '다산새마을금고', category: '지역금고' },
+      { id: 's83', name: '대광새마을금고', category: '지역금고' },
+      { id: 's84', name: '대방새마을금고', category: '지역금고' },
+      { id: 's85', name: '대전미래새마을금고', category: '지역금고' },
+      { id: 's86', name: '대전서부새마을금고', category: '지역금고' },
+      { id: 's87', name: '동명새마을금고', category: '지역금고' },
+      { id: 's88', name: '드림새마을금고', category: '지역금고' },
+      { id: 's89', name: '병영새마을금고', category: '지역금고' },
+      { id: 's90', name: '부령새마을금고', category: '지역금고' },
+      { id: 's91', name: '부천새마을금고', category: '지역금고' },
+      { id: 's92', name: '부천중앙새마을금고', category: '지역금고' },
+      { id: 's93', name: '부평새마을금고', category: '지역금고' },
+      { id: 's94', name: '북울산새마을금고', category: '지역금고' },
+      { id: 's95', name: '산곡새마을금고', category: '지역금고' },
+      { id: 's96', name: '새여수새마을금고', category: '지역금고' },
+      { id: 's97', name: '새울산새마을금고', category: '지역금고' },
+      { id: 's98', name: '새중앙새마을금고', category: '지역금고' },
+      { id: 's99', name: '서광주새마을금고', category: '지역금고' },
+      { id: 's100', name: '서서울새마을금고', category: '지역금고' },
+      { id: 's101', name: '서울산새마을금고', category: '지역금고' },
+      { id: 's102', name: '성곡새마을금고', category: '지역금고' },
+      { id: 's103', name: '송도새마을금고', category: '지역금고' },
+      { id: 's104', name: '수원새마을금고', category: '지역금고' },
+      { id: 's105', name: '시흥제일새마을금고', category: '지역금고' },
+      { id: 's106', name: '신곡새마을금고', category: '지역금고' },
+      { id: 's107', name: '신목동새마을금고', category: '지역금고' },
+      { id: 's108', name: '신반월새마을금고', category: '지역금고' },
+      { id: 's109', name: '신정새마을금고', category: '지역금고' },
+      { id: 's110', name: '안양동부새마을금고', category: '지역금고' },
+      { id: 's111', name: '안양중부새마을금고', category: '지역금고' },
+      { id: 's112', name: '양산중앙새마을금고', category: '지역금고' },
+      { id: 's113', name: '양양새마을금고', category: '지역금고' },
+      { id: 's114', name: '여수한려새마을금고', category: '지역금고' },
+      { id: 's115', name: '연신내새마을금고', category: '지역금고' },
+      { id: 's116', name: '연지새마을금고', category: '지역금고' },
+      { id: 's117', name: '우리새마을금고', category: '지역금고' },
+      { id: 's118', name: '울산서부새마을금고', category: '지역금고' },
+      { id: 's119', name: '웅상새마을금고', category: '지역금고' },
+      { id: 's120', name: '의정부동부새마을금고', category: '지역금고' },
+      { id: 's121', name: '의정부호원새마을금고', category: '지역금고' },
+      { id: 's122', name: '의창새마을금고', category: '지역금고' },
+      { id: 's123', name: '인주새마을금고', category: '지역금고' },
+      { id: 's124', name: '장산새마을금고', category: '지역금고' },
+      { id: 's125', name: '종로중앙새마을금고', category: '지역금고' },
+      { id: 's126', name: '중울산새마을금고', category: '지역금고' },
+      { id: 's127', name: '중원새마을금고', category: '지역금고' },
+      { id: 's128', name: '탄동새마을금고', category: '지역금고' },
+      { id: 's129', name: '태화새마을금고', category: '지역금고' },
+      { id: 's130', name: '평화새마을금고', category: '지역금고' },
+      { id: 's131', name: '포남새마을금고', category: '지역금고' },
+      { id: 's132', name: '한밭새마을금고', category: '지역금고' },
+      { id: 's133', name: '홍제새마을금고', category: '지역금고' },
+      { id: 's134', name: '화산새마을금고', category: '지역금고' },
+      { id: 's135', name: '효성새마을금고', category: '지역금고' },
+      { id: 's136', name: '흥덕새마을금고', category: '지역금고' },
+    ];
+
+    // 2. 직종별 월간 안전점검 체크리스트 (각 10개 항목)
+    const ROLE_CHECKLISTS = {
+      '시설직': [
+        '소화기 압력(녹색 눈금) 정상 및 비상구·통로 앞 물건 적치 없음',
+        '바닥 물기·파손·전선 걸림 등 미끄럼·넘어짐 위험 없음',
+        '멀티탭 문어발 사용·전선 피복 손상·전열기구 방치 없음',
+        '개인보호구·구급함 상태 양호 및 계절별(폭염/한파) 휴게·냉난방 정상',
+        '분전반·전기실 잠금장치 정상 및 주변 종이·박스 등 가연물 없음',
+        '전기·설비 작업 시 전원 차단 확인 및 절연장갑 등 보호구 비치',
+        '사다리·발판 파손 여부(미끄럼방지 고무) 및 높은 곳 2인 1조 준수',
+        '기계실·펌프실 배관 누수, 이상 소음 및 환기팬 정상 작동',
+        '팬·벨트·펌프 등 돌아가는 기계 덮개 고정 상태 양호',
+        '전동공구·연장선 피복 손상 없음 및 오일·세관제 용기 이름표 부착',
+      ],
+      '미화직': [
+        '소화기 압력(녹색 눈금) 정상 및 비상구·통로 앞 물건 적치 없음',
+        '바닥 물기·파손·매트 들뜸 등 미끄럼·넘어짐 위험 없음',
+        '멀티탭 문어발 사용·전선 피복 손상·전열기구 방치 없음',
+        '개인보호구·구급함 상태 양호 및 계절별(폭염/한파) 휴게·냉난방 정상',
+        '물청소 구역 \'미끄럼 주의\' 표지판 비치 및 사용 상태 양호',
+        '락스·세제 소분 통에 내용물 이름표(경고표지) 부착 상태',
+        '락스와 산성 세제 분리 보관(혼합 사용 금지) 준수',
+        '청소용 고무장갑·마스크·보안경 구비 및 훼손 없음',
+        '청소기·광택기 전선 피복 손상 없음 및 젖은 손 플러그 조작 금지',
+        '높은 곳 청소용 발판·사다리 고정 및 쓰레기 분할 운반(대차 사용)',
+      ],
+      '경비직': [
+        '소화기 압력(녹색 눈금) 정상 및 비상구·통로 앞 물건 적치 없음',
+        '바닥 물기·파손·결빙 등 미끄럼·넘어짐 위험 없음',
+        '멀티탭 문어발 사용·전선 피복 손상·전열기구(히터/전기장판) 방치 없음',
+        '개인보호구·구급함 상태 양호 및 계절별(폭염/한파) 휴게·냉난방 정상',
+        '주차장·외곽 조명 점등 상태 및 바닥 파손·물고임·결빙 여부',
+        '야간 순찰용 손전등·형광 반사조끼·야광봉 정상 구비',
+        '방재실·경비실 내 CCTV·비상벨·화재수신기 정상 작동',
+        '비상연락망 최신화 및 화재·응급상황 보고 체계 숙지',
+        '방문객 폭언·악성 민원 발생 시 비상 호출 및 대응 절차 확인',
+        '초소·휴게실 정리정돈 및 환기 상태 양호',
+      ],
+      '안내·특정직': [
+        '소화기 압력(녹색 눈금) 정상 및 비상구·통로 앞 물건 적치 없음',
+        '바닥 물기·매트 들뜸·전선 걸림 등 미끄럼·넘어짐 위험 없음',
+        '멀티탭 문어발 사용·전선 피복 손상·전열기구 방치 없음',
+        '구급함(비상약품) 관리 양호 및 실내 냉난방·조명·휴게시간 정상',
+        '안내데스크·사무기기·전산장비(PC·서버·케이블) 정리 및 과열·누전 위험 없음',
+        '자동문·회전문·승강기 끼임 주의 표시 및 이상 작동 없음',
+        '높은 선반 물품·서류·전시물 떨어짐 위험 없이 안전하게 적재',
+        '탕비실·휴게실 온수기·전자레인지 화상 예방 및 위생·환기 양호',
+        '장시간 서서/앉아서 근무 시 피로방지 매트 활용 및 스트레칭 실시',
+        '악성 민원·폭언 대응 매뉴얼 숙지 및 비상 호출·보고 체계 확인',
+      ],
+    };
+
+    const REPORT_TYPES = ['미끄럼/낙상', '감전/화재', '화학물질', '시설파손', '기타'];
+    const URGENCY_LEVELS = [
+      { label: '높음', color: 'rose' },
+      { label: '보통', color: 'amber' },
+      { label: '낮음', color: 'emerald' },
+    ];
+
+    const STORAGE_KEY_MONTHLY = 'mg_safety_monthly_v1';
+    const STORAGE_KEY_REPORT = 'mg_safety_report_v2';
+    const STORAGE_KEY_PROFILE = 'mg_safety_last_profile_v3';
+    const SESSION_ADMIN_AUTH = 'mg_admin_unlocked_v2';
+
+    // 날짜·월 계산 유틸
+    function formatDateTime(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function getTodayPrefix() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function getCurrentMonthLabel(date = new Date()) {
+      const y = date.getFullYear();
+      const m = date.getMonth() + 1;
+      return `${y}년 ${m}월`;
+    }
+
+    let state = {
+      mode: 'worker',
+      adminUnlocked: sessionStorage.getItem(SESSION_ADMIN_AUTH) === 'true',
+      workerTab: 'monthly',
+      adminTab: 'sites',
+      siteFilter: 'all',
+      adminSiteQuery: '',
+      selectedAdminMonth: getCurrentMonthLabel(),
+      selectedRole: '시설직',
+      checklistValues: Array(10).fill('양호'),
+      selectedReportType: '미끄럼/낙상',
+      selectedUrgency: '높음',
+      reportPhotoDataUrl: '',
+      monthlyList: [],
+      reportList: [],
+      sheetSynced: false,
+      lastSyncedAt: '',
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes}B`;
+      if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.className = `fixed top-5 left-1/2 z-[60] max-w-[90vw] px-4 py-3 rounded-2xl text-white text-sm font-bold shadow-xl toast-anim ${
+        isError ? 'bg-rose-600' : 'bg-mgNavy'
+      }`;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // 마지막 입력값 저장 / 복원
+    function saveLastProfile(profile) {
+      try {
+        localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+      } catch (e) {
+        console.warn('프로필 저장 생략:', e);
+      }
+    }
+
+    function loadLastProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PROFILE);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearLastProfile() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_PROFILE);
+      } catch (e) {}
+    }
+
+    // 위험제보 사진 자동 압축 (최대 1024px, JPEG 0.75)
+    function compressImageFile(file, maxDim = 1024, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('파일 읽기 실패'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('이미지 디코딩 실패'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            const approxBytes = Math.round((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
+            resolve({ dataUrl, width, height, originalSize: file.size, compressedSize: approxBytes });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadLocalData() {
+      try {
+        const w = localStorage.getItem(STORAGE_KEY_MONTHLY);
+        const r = localStorage.getItem(STORAGE_KEY_REPORT);
+        state.monthlyList = w ? JSON.parse(w) : [];
+        state.reportList = r ? JSON.parse(r) : [];
+      } catch (e) {
+        state.monthlyList = [];
+        state.reportList = [];
+      }
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MONTHLY, JSON.stringify(state.monthlyList.slice(0, 50)));
+        localStorage.setItem(STORAGE_KEY_REPORT, JSON.stringify(state.reportList.slice(0, 50)));
+      } catch (e) {
+        console.warn('로컬 캐시 저장 생략:', e);
+      }
+    }
+
+    // 구글 시트 실시간 조회 (doGet)
+    async function syncAdminDataFromSheet(showFeedback = true) {
+      const badge = document.getElementById('sheet-sync-badge');
+      const btn = document.getElementById('btn-sync-sheet');
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+      badge.textContent = '시트 불러오는 중...';
+      btn.disabled = true;
+
+      try {
+        const data = await fetchFromGoogleSheet();
+        if (data && data.status === 'success') {
+          state.monthlyList = Array.isArray(data.inspections) ? data.inspections : [];
+          state.reportList = Array.isArray(data.reports) ? data.reports : [];
+          state.sheetSynced = true;
+          state.lastSyncedAt = formatDateTime().slice(11);
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+          badge.textContent = `실시간 연동됨 (${state.lastSyncedAt})`;
+          populateAdminMonthSelect();
+          renderAdminDashboard();
+          renderWorkerHistory();
+          if (showFeedback) showToast(`구글 시트 동기화 완료 (점검 ${state.monthlyList.length}건 · 제보 ${state.reportList.length}건)`);
+        } else {
+          throw new Error((data && data.message) || 'doGet 응답 형식 오류');
+        }
+      } catch (err) {
+        console.error('구글 시트 조회 실패:', err);
+        state.sheetSynced = false;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        badge.textContent = '시트 조회 실패 (Apps Script 재배포 확인)';
+        populateAdminMonthSelect();
+        renderAdminDashboard();
+        if (showFeedback) showToast('시트 조회에 실패했습니다. Apps Script에 doGet을 추가 후 새 버전으로 배포해 주세요.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // 전자서명 캔버스 제어
+    let sigCanvas, sigCtx, isDrawing = false, hasSigned = false;
+
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('signature-pad');
+      sigCtx = sigCanvas.getContext('2d');
+      resizeSignatureCanvas();
+
+      const getPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const startDraw = (e) => {
+        if (e.cancelable) e.preventDefault();
+        isDrawing = true;
+        hasSigned = true;
+        document.getElementById('sig-placeholder').classList.add('hidden');
+        const pos = getPos(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(pos.x, pos.y);
+      };
+
+      const draw = (e) => {
+        if (!isDrawing) return;
+        if (e.cancelable) e.preventDefault();
+        const pos = getPos(e);
+        sigCtx.lineTo(pos.x, pos.y);
+        sigCtx.stroke();
+      };
+
+      const endDraw = () => { isDrawing = false; };
+
+      sigCanvas.addEventListener('mousedown', startDraw);
+      sigCanvas.addEventListener('mousemove', draw);
+      window.addEventListener('mouseup', endDraw);
+
+      sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      sigCanvas.addEventListener('touchmove', draw, { passive: false });
+      sigCanvas.addEventListener('touchend', endDraw);
+
+      document.getElementById('btn-clear-sig').addEventListener('click', clearSignature);
+    }
+
+    function resizeSignatureCanvas() {
+      if (!sigCanvas) return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = sigCanvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      sigCanvas.width = rect.width * ratio;
+      sigCanvas.height = rect.height * ratio;
+      sigCtx.scale(ratio, ratio);
+      sigCtx.strokeStyle = '#0B2A5B';
+      sigCtx.lineWidth = 3;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+      hasSigned = false;
+      document.getElementById('sig-placeholder').classList.remove('hidden');
+    }
+
+    function clearSignature() {
+      if (!sigCanvas) return;
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      hasSigned = false;
+      document.getElementById('sig-placeholder').classList.remove('hidden');
+    }
+
+    // 사업장 드롭다운 렌더링 (검색 필터 지원)
+    function renderSiteSelectOptions(selectEl, countEl, query, includeCustom, preferredValue) {
+      const q = (query || '').trim().toLowerCase();
+      const filtered = q
+        ? MANAGED_SITES.filter(
+            (s) => s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+          )
+        : MANAGED_SITES;
+
+      if (countEl) {
+        countEl.textContent = q ? `${filtered.length}건 검색` : `${MANAGED_SITES.length}개소`;
+      }
+
+      let html = filtered
+        .map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.category)})</option>`)
+        .join('');
+
+      if (filtered.length === 0) {
+        html = `<option value="" disabled>검색 결과가 없습니다</option>`;
+      }
+      if (includeCustom) {
+        html += `<option value="__custom__">기타 (직접 입력)</option>`;
+      }
+
+      const prevVal = preferredValue !== undefined ? preferredValue : selectEl.value;
+      selectEl.innerHTML = html;
+
+      if (prevVal && Array.from(selectEl.options).some((opt) => opt.value === prevVal)) {
+        selectEl.value = prevVal;
+      } else if (filtered.length > 0) {
+        selectEl.value = filtered[0].name;
+      } else if (includeCustom) {
+        selectEl.value = '__custom__';
+      }
+
+      if (includeCustom) {
+        const customInput = document.getElementById('monthly-site-custom');
+        customInput.classList.toggle('hidden', selectEl.value !== '__custom__');
+      }
+    }
+
+    function populateSiteSelects() {
+      const monthlySelect = document.getElementById('monthly-site');
+      const monthlySearch = document.getElementById('monthly-site-search');
+      const monthlyCount = document.getElementById('monthly-site-count');
+
+      const repSelect = document.getElementById('report-site');
+      const repSearch = document.getElementById('report-site-search');
+      const repCount = document.getElementById('report-site-count');
+
+      renderSiteSelectOptions(monthlySelect, monthlyCount, '', true);
+      renderSiteSelectOptions(repSelect, repCount, '', false);
+
+      // 사업장 검색 입력 이벤트
+      monthlySearch.addEventListener('input', () => {
+        renderSiteSelectOptions(monthlySelect, monthlyCount, monthlySearch.value, true);
+      });
+      repSearch.addEventListener('input', () => {
+        renderSiteSelectOptions(repSelect, repCount, repSearch.value, false);
+      });
+
+      monthlySelect.addEventListener('change', () => {
+        const customInput = document.getElementById('monthly-site-custom');
+        if (monthlySelect.value === '__custom__') {
+          customInput.classList.remove('hidden');
+          customInput.focus();
+        } else {
+          customInput.classList.add('hidden');
+        }
+      });
+
+      // 1순위: QR 파라미터(?site=...) 자동 선택
+      const params = new URLSearchParams(window.location.search);
+      const siteParam = params.get('site');
+      const savedProfile = loadLastProfile();
+
+      if (siteParam) {
+        const exists = MANAGED_SITES.some((s) => s.name === siteParam);
+        if (exists) {
+          monthlySelect.value = siteParam;
+          repSelect.value = siteParam;
+        } else {
+          monthlySelect.value = '__custom__';
+          const customInput = document.getElementById('monthly-site-custom');
+          customInput.value = siteParam;
+          customInput.classList.remove('hidden');
+        }
+      } else if (savedProfile) {
+        // 2순위: 마지막 입력값 자동 복원
+        if (savedProfile.site) {
+          if (savedProfile.site === '__custom__' || !MANAGED_SITES.some((s) => s.name === savedProfile.site)) {
+            monthlySelect.value = '__custom__';
+            const customInput = document.getElementById('monthly-site-custom');
+            customInput.value = savedProfile.customSite || savedProfile.site;
+            customInput.classList.remove('hidden');
+          } else {
+            monthlySelect.value = savedProfile.site;
+            repSelect.value = savedProfile.site;
+          }
+        }
+        if (savedProfile.role && ROLE_CHECKLISTS[savedProfile.role]) {
+          state.selectedRole = savedProfile.role;
+          state.checklistValues = Array(ROLE_CHECKLISTS[state.selectedRole].length).fill('양호');
+        }
+        if (savedProfile.workerName) {
+          document.getElementById('monthly-worker-name').value = savedProfile.workerName;
+          document.getElementById('report-reporter').value = savedProfile.workerName;
+        }
+        document.getElementById('auto-fill-banner').classList.remove('hidden');
+      }
+    }
+
+    function renderRoleButtons() {
+      const container = document.getElementById('role-buttons');
+      container.innerHTML = Object.keys(ROLE_CHECKLISTS)
+        .map((role) => {
+          const active = state.selectedRole === role;
+          return `
+            <button type="button" data-role="${role}"
+              class="py-3 px-2 rounded-xl text-sm font-extrabold border-2 transition active:scale-95 ${
+                active
+                  ? 'bg-mgBlue border-mgBlue text-white shadow-sm'
+                  : 'bg-white border-slate-200 text-slate-700 hover:border-mgBlue/50'
+              }">
+              ${role}
+            </button>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedRole = btn.dataset.role;
+          state.checklistValues = Array(ROLE_CHECKLISTS[state.selectedRole].length).fill('양호');
+          renderRoleButtons();
+          renderChecklist();
+        });
+      });
+    }
+
+    // '주의·개선필요' 선택 여부에 따른 4번 특이사항 필수 입력 유도 UI 갱신
+    function updateOpinionRequirementUI() {
+      const cautionIndices = [];
+      state.checklistValues.forEach((v, idx) => {
+        if (v === '주의·개선필요') cautionIndices.push(`${idx + 1}번`);
+      });
+      const hasCaution = cautionIndices.length > 0;
+      const card = document.getElementById('opinion-card');
+      const reqBadge = document.getElementById('opinion-required-badge');
+      const guideBox = document.getElementById('opinion-guide-box');
+      const textarea = document.getElementById('monthly-opinion');
+
+      if (hasCaution) {
+        reqBadge.classList.remove('hidden');
+        card.classList.remove('border-slate-200/80');
+        card.classList.add('border-amber-400', 'ring-2', 'ring-amber-100');
+        guideBox.className = 'text-xs font-bold text-amber-800 bg-amber-50 px-3 py-2.5 rounded-xl border border-amber-300';
+        guideBox.innerHTML = `⚠️ <strong>주의·개선필요(${cautionIndices.join(', ')})</strong>가 선택되었습니다. 본사 조치를 위해 <strong>상세 위치와 이상 내용</strong>을 반드시 입력해 주세요.`;
+        textarea.placeholder = `필수 입력: ${cautionIndices.join(', ')} 항목의 상세 위치 및 이상 내용을 적어주세요.`;
+        textarea.classList.remove('border-slate-300');
+        textarea.classList.add('border-amber-400');
+      } else {
+        reqBadge.classList.add('hidden');
+        card.classList.remove('border-amber-400', 'ring-2', 'ring-amber-100');
+        card.classList.add('border-slate-200/80');
+        guideBox.className = 'text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70';
+        guideBox.textContent = "📌 주의·개선필요 항목의 상세 위치나 현장 건의사항을 적어주세요. (이상 없을 시 '특이사항 없음' 기재)";
+        textarea.placeholder = '예: 지하 2층 기계실 조명 1개소 불량 교체 요청, 보호구 추가 지급 요청 등';
+        textarea.classList.remove('border-amber-400');
+        textarea.classList.add('border-slate-300');
+      }
+    }
+
+    function renderChecklist() {
+      const items = ROLE_CHECKLISTS[state.selectedRole];
+      document.getElementById('checklist-role-badge').textContent = `${state.selectedRole} · ${items.length}항목`;
+
+      const goodCnt = state.checklistValues.filter((v) => v === '양호').length;
+      const cautionCnt = state.checklistValues.filter((v) => v === '주의·개선필요').length;
+      const naCnt = state.checklistValues.filter((v) => v === '해당사항 없음').length;
+
+      const summaryPill = document.getElementById('checklist-summary-pill');
+      summaryPill.textContent = `양호 ${goodCnt} · 주의 ${cautionCnt} · 해당없음 ${naCnt}`;
+      summaryPill.className = `font-extrabold text-right ${cautionCnt > 0 ? 'text-amber-600' : 'text-emerald-700'}`;
+
+      const container = document.getElementById('checklist-container');
+      container.innerHTML = items
+        .map((text, idx) => {
+          const val = state.checklistValues[idx];
+          const isGood = val === '양호';
+          const isCaution = val === '주의·개선필요';
+          const isNA = val === '해당사항 없음';
+
+          const cardCls = isCaution
+            ? 'border-amber-300 bg-amber-50/70'
+            : isNA
+            ? 'border-slate-200 bg-slate-100/90'
+            : 'border-slate-200 bg-slate-50/70';
+
+          const badgeCls = isCaution
+            ? 'bg-amber-500 text-white'
+            : isNA
+            ? 'bg-slate-400 text-white'
+            : 'bg-mgBlue/10 text-mgBlue';
+
+          const textCls = isNA ? 'text-slate-500 line-through decoration-slate-300' : 'text-slate-800';
+
+          return `
+            <div class="p-3 rounded-2xl border ${cardCls} space-y-2 transition">
+              <div class="text-sm font-bold ${textCls} leading-snug">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md text-xs font-extrabold mr-1.5 ${badgeCls}">${idx + 1}</span>${text}
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-idx="${idx}" data-val="양호"
+                  class="chk-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold border-2 transition ${
+                    isGood
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-500 hover:border-emerald-300'
+                  }">
+                  ✔ 양호
+                </button>
+                <button type="button" data-idx="${idx}" data-val="주의·개선필요"
+                  class="chk-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold border-2 transition ${
+                    isCaution
+                      ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-500 hover:border-amber-300'
+                  }">
+                  ⚠ 주의·개선
+                </button>
+                <button type="button" data-idx="${idx}" data-val="해당사항 없음"
+                  class="chk-btn py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold border-2 transition ${
+                    isNA
+                      ? 'bg-slate-600 border-slate-600 text-white shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-500 hover:border-slate-400'
+                  }">
+                  해당사항 없음
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('.chk-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          state.checklistValues[idx] = btn.dataset.val;
+          renderChecklist();
+        });
+      });
+
+      updateOpinionRequirementUI();
+    }
+
+    function renderReportControls() {
+      const typeBox = document.getElementById('report-type-group');
+      typeBox.innerHTML = REPORT_TYPES.map((t) => {
+        const active = state.selectedReportType === t;
+        return `
+          <button type="button" data-rtype="${t}"
+            class="py-2.5 px-2 rounded-xl text-sm font-bold border-2 transition ${
+              active ? 'bg-mgNavy border-mgNavy text-white' : 'bg-white border-slate-200 text-slate-700'
+            }">
+            ${t}
+          </button>
+        `;
+      }).join('');
+      typeBox.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedReportType = btn.dataset.rtype;
+          renderReportControls();
+        });
+      });
+
+      const urgBox = document.getElementById('report-urgency-group');
+      urgBox.innerHTML = URGENCY_LEVELS.map((u) => {
+        const active = state.selectedUrgency === u.label;
+        const activeCls =
+          u.label === '높음'
+            ? 'bg-rose-600 border-rose-600 text-white'
+            : u.label === '보통'
+            ? 'bg-amber-500 border-amber-500 text-white'
+            : 'bg-emerald-600 border-emerald-600 text-white';
+        return `
+          <button type="button" data-urg="${u.label}"
+            class="py-2.5 rounded-xl text-sm font-extrabold border-2 transition ${
+              active ? activeCls : 'bg-white border-slate-200 text-slate-600'
+            }">
+            ${u.label}
+          </button>
+        `;
+      }).join('');
+      urgBox.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedUrgency = btn.dataset.urg;
+          renderReportControls();
+        });
+      });
+    }
+
+    function renderWorkerHistory() {
+      document.getElementById('history-monthly-count').textContent = `${state.monthlyList.length}건`;
+      document.getElementById('history-report-count').textContent = `${state.reportList.length}건`;
+
+      const wrap = document.getElementById('worker-monthly-history-list');
+      if (state.monthlyList.length === 0) {
+        wrap.innerHTML = `<p class="text-sm text-slate-400 text-center py-4">제출된 월간 안전점검 내역이 없습니다.</p>`;
+      } else {
+        wrap.innerHTML = state.monthlyList
+          .slice(0, 6)
+          .map((item) => {
+            const hasCaution = (item.cautionCount || 0) > 0 || String(item.checklistSummary || '').includes('주의');
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-mgNavy truncate">${escapeHtml(item.site)} <span class="text-xs font-semibold text-mgTeal">${escapeHtml(item.month || item.week || '')}</span></div>
+                  <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.role || item.job)} · ${escapeHtml(item.workerName || item.name)} · ${escapeHtml(item.timestamp)}</div>
+                </div>
+                <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${
+                  hasCaution ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                }">
+                  ${hasCaution ? '주의항목 있음' : '이상 없음'}
+                </span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      const repWrap = document.getElementById('worker-report-history-list');
+      if (state.reportList.length === 0) {
+        repWrap.innerHTML = `<p class="text-sm text-slate-400 text-center py-4">접수된 위험제보가 없습니다.</p>`;
+      } else {
+        repWrap.innerHTML = state.reportList
+          .slice(0, 6)
+          .map(
+            (r) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-slate-800 truncate">${escapeHtml(r.site)} (${escapeHtml(r.location)})</span>
+              <span class="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full ${
+                r.status === '조치완료' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+              }">${escapeHtml(r.status || '접수중')}</span>
+            </div>
+            <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(r.description)}</p>
+            <div class="text-[11px] text-slate-400">${escapeHtml(r.type)} · 긴급도 ${escapeHtml(r.urgency)} · ${escapeHtml(r.timestamp)}</div>
+          </div>
+        `
+          )
+          .join('');
+      }
+    }
+
+    // 관리자 월별 조회 드롭다운 구성
+    function parseMonthSortKey(label) {
+      const m = String(label || '').match(/(\d{4})년\s*(\d{1,2})월(?:\s*(\d{1,2})주차)?/);
+      if (!m) return 0;
+      return Number(m[1]) * 10000 + Number(m[2]) * 100 + (m[3] ? Number(m[3]) : 0);
+    }
+
+    function populateAdminMonthSelect() {
+      const select = document.getElementById('admin-month-select');
+      const thisMonth = getCurrentMonthLabel();
+      const monthSet = new Set([thisMonth]);
+      state.monthlyList.forEach((item) => {
+        const periodLabel = String(item.month || item.week || '').trim();
+        if (periodLabel) {
+          monthSet.add(periodLabel);
+        }
+      });
+
+      const sortedMonths = Array.from(monthSet).sort((a, b) => parseMonthSortKey(b) - parseMonthSortKey(a));
+      const optionsHtml =
+        sortedMonths
+          .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}${m === thisMonth ? ' (이번 달)' : ''}</option>`)
+          .join('') + `<option value="__ALL__">전체 월 (누적)</option>`;
+
+      select.innerHTML = optionsHtml;
+      if (state.selectedAdminMonth === '__ALL__' || monthSet.has(state.selectedAdminMonth)) {
+        select.value = state.selectedAdminMonth;
+      } else {
+        state.selectedAdminMonth = thisMonth;
+        select.value = thisMonth;
+      }
+    }
+
+    function getFilteredMonthlyForAdmin() {
+      if (state.selectedAdminMonth === '__ALL__') {
+        return state.monthlyList;
+      }
+      return state.monthlyList.filter((t) => String(t.month || t.week || '').trim() === state.selectedAdminMonth);
+    }
+
+    function renderAdminDashboard() {
+      const isAllMonths = state.selectedAdminMonth === '__ALL__';
+      const periodRecords = getFilteredMonthlyForAdmin();
+
+      document.getElementById('kpi-rate-title').textContent = isAllMonths ? '전체 기간 현장 제출률' : `${state.selectedAdminMonth} 제출률`;
+      document.getElementById('kpi-total-title').textContent = isAllMonths ? '누적 월간점검 제출' : `${state.selectedAdminMonth} 제출`;
+
+      const siteSummaries = MANAGED_SITES.map((site) => {
+        const recs = periodRecords.filter((t) => t.site === site.name);
+        return {
+          ...site,
+          periodCount: recs.length,
+          latest: recs.length > 0 ? recs[0].timestamp : '-',
+          submitted: recs.length > 0,
+        };
+      });
+
+      const submittedSites = siteSummaries.filter((s) => s.submitted).length;
+      const rate = MANAGED_SITES.length > 0 ? Math.round((submittedSites / MANAGED_SITES.length) * 100) : 0;
+      const cautionTotal = periodRecords.filter(
+        (t) => (t.cautionCount || 0) > 0 || String(t.checklistSummary || '').includes('주의')
+      ).length;
+      const pendingReports = state.reportList.filter((r) => r.status !== '조치완료').length;
+
+      document.getElementById('kpi-rate').textContent = `${rate}%`;
+      document.getElementById('kpi-rate-sub').textContent = `(${submittedSites}/${MANAGED_SITES.length}개소)`;
+      document.getElementById('kpi-total').textContent = periodRecords.length;
+      document.getElementById('kpi-caution').textContent = cautionTotal;
+      document.getElementById('kpi-pending-reports').textContent = pendingReports;
+
+      // 탭 A: 현장별 제출 현황 (QR 배포 열 제거 + 검색/상태 필터)
+      const q = (state.adminSiteQuery || '').trim().toLowerCase();
+      const filteredSites = siteSummaries.filter((s) => {
+        if (state.siteFilter === 'done' && !s.submitted) return false;
+        if (state.siteFilter === 'missing' && s.submitted) return false;
+        if (q && !s.name.toLowerCase().includes(q) && !s.category.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const sitesTbody = document.getElementById('admin-sites-tbody');
+      if (filteredSites.length === 0) {
+        sitesTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">조건에 맞는 사업장이 없습니다.</td></tr>`;
+      } else {
+        sitesTbody.innerHTML = filteredSites
+          .map(
+            (s) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3 font-bold text-mgNavy">${escapeHtml(s.name)}</td>
+            <td class="py-3 px-3">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(s.category)}</span>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-500">${escapeHtml(s.latest)}</td>
+            <td class="py-3 px-3 text-center font-bold text-slate-700">${s.periodCount}건</td>
+            <td class="py-3 px-3 text-center">
+              <span class="inline-block text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                s.submitted ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+              }">
+                ${s.submitted ? '제출완료' : '미제출'}
+              </span>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+      }
+
+      // 탭 B: 월간점검 · 서명 증빙 대장 (선택 월 기준)
+      const evTbody = document.getElementById('admin-evidences-tbody');
+      if (periodRecords.length === 0) {
+        evTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">선택한 월에 조회된 월간 안전점검 데이터가 없습니다.</td></tr>`;
+      } else {
+        evTbody.innerHTML = periodRecords
+          .map((item) => {
+            const summary = item.checklistSummary || '전항목 양호';
+            const hasCaution = (item.cautionCount || 0) > 0 || summary.includes('주의');
+            const sigVal = item.signature || item.signUrl || '';
+            let sigHtml = '<span class="text-xs text-slate-400">-</span>';
+            if (sigVal.startsWith('data:image')) {
+              sigHtml = `<img src="${sigVal}" alt="서명" class="h-10 w-24 object-contain bg-white border border-slate-200 rounded-lg mx-auto" />`;
+            } else if (sigVal.startsWith('http')) {
+              sigHtml = `<a href="${escapeHtml(sigVal)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold px-2.5 py-1.5 rounded-lg bg-sky-50 text-mgBlue border border-sky-200 hover:bg-mgBlue hover:text-white transition">서명 보기 ↗</a>`;
+            }
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(item.timestamp)}</td>
+                <td class="py-3 px-3 text-xs font-bold text-mgTeal whitespace-nowrap">${escapeHtml(item.month || item.week || '-')}</td>
+                <td class="py-3 px-3 font-bold text-mgNavy whitespace-nowrap">${escapeHtml(item.site)}</td>
+                <td class="py-3 px-3 whitespace-nowrap">
+                  <div class="text-xs font-bold text-slate-800">${escapeHtml(item.workerName || item.name)}</div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(item.role || item.job)}</div>
+                </td>
+                <td class="py-3 px-3 max-w-[220px]">
+                  <span class="inline-block text-xs font-bold px-2 py-0.5 rounded-full ${
+                    hasCaution ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                  }">${escapeHtml(summary)}</span>
+                </td>
+                <td class="py-3 px-3 text-xs text-slate-600 max-w-[220px]">${escapeHtml(item.opinion || item.memo || '-')}</td>
+                <td class="py-3 px-3 text-center whitespace-nowrap">${sigHtml}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      // 탭 C: 위험제보 조치 관리
+      const repContainer = document.getElementById('admin-reports-list');
+      if (state.reportList.length === 0) {
+        repContainer.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400">접수된 위험제보가 없습니다.</div>`;
+      } else {
+        repContainer.innerHTML = state.reportList
+          .map((r) => {
+            const urgBadge =
+              r.urgency === '높음'
+                ? 'bg-rose-100 text-rose-700'
+                : r.urgency === '보통'
+                ? 'bg-amber-100 text-amber-700'
+                : 'bg-emerald-100 text-emerald-700';
+            const isDone = r.status === '조치완료';
+            const photoVal = r.photo || r.photoUrl || '';
+            let photoHtml = '';
+            if (photoVal.startsWith('data:image')) {
+              photoHtml = `<img src="${photoVal}" alt="위험제보 사진" class="w-full h-40 object-cover rounded-xl border border-slate-200" />`;
+            } else if (photoVal.startsWith('http')) {
+              photoHtml = `<a href="${escapeHtml(photoVal)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl bg-sky-50 text-mgBlue border border-sky-200 hover:bg-mgBlue hover:text-white transition">📷 첨부된 현장 사진 보기 ↗</a>`;
+            }
+
+            return `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${urgBadge}">긴급도 ${escapeHtml(r.urgency || '보통')}</span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(r.type || '기타')}</span>
+                  </div>
+                  <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                    isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-600 text-white'
+                  }">${escapeHtml(r.status || '접수중')}</span>
+                </div>
+                <div>
+                  <div class="text-base font-extrabold text-mgNavy">${escapeHtml(r.site)}</div>
+                  <div class="text-xs text-slate-500">위치: ${escapeHtml(r.location)} · 제보자: ${escapeHtml(r.reporter || '익명')} · ${escapeHtml(r.timestamp)}</div>
+                </div>
+                ${photoHtml}
+                <p class="text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200/70">${escapeHtml(r.description)}</p>
+              </div>
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                ${
+                  isDone
+                    ? `<div class="text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                         <strong>✅ 조치 완료 내역:</strong> ${escapeHtml(r.actionNote || '조치 완료')}
+                       </div>`
+                    : `<div class="flex gap-2">
+                         <input type="text" id="action-input-${escapeHtml(r.id)}" placeholder="조치 완료 내용을 입력하세요"
+                           class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-mgBlue focus:outline-none" />
+                         <button type="button" data-complete-id="${escapeHtml(r.id)}" data-row-index="${r.rowIndex || ''}"
+                           class="btn-complete-report shrink-0 px-3.5 py-2 rounded-xl bg-mgTeal hover:bg-mgNavy text-white text-xs font-extrabold transition">
+                           조치 완료
+                         </button>
+                       </div>`
+                }
+              </div>
+            </div>
+          `;
+          })
+          .join('');
+
+        repContainer.querySelectorAll('.btn-complete-report').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.completeId;
+            const rowIndex = Number(btn.dataset.rowIndex || 0);
+            const input = document.getElementById(`action-input-${id}`);
+            const note = input.value.trim() || '현장 확인 및 안전조치 완료';
+            const target = state.reportList.find((r) => String(r.id) === String(id));
+            if (!target) return;
+
+            btn.disabled = true;
+            btn.textContent = '처리중...';
+            try {
+              if (rowIndex > 0) {
+                await sendToGoogleSheet({
+                  action: 'completeReport',
+                  rowIndex,
+                  actionNote: note,
+                });
+              }
+              target.status = '조치완료';
+              target.actionNote = note;
+              saveLocalData();
+              renderAdminDashboard();
+              renderWorkerHistory();
+              showToast('위험제보가 조치 완료 처리되었습니다.');
+            } catch (err) {
+              console.error(err);
+              showToast('시트 업데이트 실패 (네트워크 확인)', true);
+              btn.disabled = false;
+              btn.textContent = '조치 완료';
+            }
+          });
+        });
+      }
+    }
+
+    function exportEvidencesToCsv() {
+      const targetList = getFilteredMonthlyForAdmin();
+      if (targetList.length === 0) {
+        showToast('선택한 월에 다운로드할 데이터가 없습니다.', true);
+        return;
+      }
+      const headers = ['제출일시', '점검월', '사업장', '직종', '성명', '점검결과', '특이사항/건의', '서명링크'];
+      const rows = targetList.map((t) => [
+        t.timestamp || '',
+        t.month || t.week || '',
+        t.site || '',
+        t.role || t.job || '',
+        t.workerName || t.name || '',
+        (t.checklistSummary || '').replace(/"/g, '""'),
+        (t.opinion || t.memo || '').replace(/"/g, '""'),
+        (t.signUrl || '').startsWith('http') ? t.signUrl : '',
+      ]);
+      const csvContent =
+        '\uFEFF' +
+        [headers, ...rows].map((r) => r.map((v) => `"${v}"`).join(',')).join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const monthSuffix = state.selectedAdminMonth === '__ALL__' ? '전체' : state.selectedAdminMonth.replace(/\s+/g, '');
+      a.href = url;
+      a.download = `MG안전관리_월간안전점검_${monthSuffix}_${getTodayPrefix()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('엑셀(CSV) 파일이 다운로드되었습니다.');
+    }
+
+    function updateAdminLockIcon() {
+      document.getElementById('admin-lock-icon').textContent = state.adminUnlocked ? '🔓' : '🔒';
+    }
+
+    function bindEvents() {
+      const appShell = document.getElementById('app-shell');
+      const workerView = document.getElementById('worker-view');
+      const adminView = document.getElementById('admin-view');
+      const btnWorker = document.getElementById('btn-mode-worker');
+      const btnAdmin = document.getElementById('btn-mode-admin');
+
+      const switchMode = (mode) => {
+        if (mode === 'admin' && !state.adminUnlocked) {
+          document.getElementById('admin-pw-input').value = '';
+          document.getElementById('admin-pw-error').classList.add('hidden');
+          document.getElementById('modal-admin-auth').classList.remove('hidden');
+          setTimeout(() => document.getElementById('admin-pw-input').focus(), 50);
+          return;
+        }
+
+        state.mode = mode;
+        if (mode === 'worker') {
+          appShell.classList.remove('max-w-[1024px]');
+          appShell.classList.add('max-w-[480px]');
+          workerView.classList.remove('hidden');
+          adminView.classList.add('hidden');
+          btnWorker.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-mgNavy shadow';
+          btnAdmin.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-sky-100 hover:text-white flex items-center gap-1';
+          setTimeout(resizeSignatureCanvas, 100);
+        } else {
+          appShell.classList.remove('max-w-[480px]');
+          appShell.classList.add('max-w-[1024px]');
+          workerView.classList.add('hidden');
+          adminView.classList.remove('hidden');
+          btnAdmin.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-mgNavy shadow flex items-center gap-1';
+          btnWorker.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-sky-100 hover:text-white';
+          populateAdminMonthSelect();
+          renderAdminDashboard();
+          syncAdminDataFromSheet(false);
+        }
+      };
+
+      // 이전 입력 정보 초기화 버튼
+      document.getElementById('btn-clear-saved-profile').addEventListener('click', () => {
+        clearLastProfile();
+        document.getElementById('auto-fill-banner').classList.add('hidden');
+        document.getElementById('monthly-site-search').value = '';
+        renderSiteSelectOptions(
+          document.getElementById('monthly-site'),
+          document.getElementById('monthly-site-count'),
+          '',
+          true,
+          MANAGED_SITES[0].name
+        );
+        document.getElementById('monthly-site-custom').value = '';
+        document.getElementById('monthly-worker-name').value = '';
+        document.getElementById('report-reporter').value = '';
+        showToast('저장된 이전 입력 정보를 초기화했습니다.');
+      });
+
+      // 관리자 비밀번호 인증
+      const verifyAdminPw = () => {
+        const input = document.getElementById('admin-pw-input').value;
+        if (input === ADMIN_PASSWORD) {
+          state.adminUnlocked = true;
+          sessionStorage.setItem(SESSION_ADMIN_AUTH, 'true');
+          updateAdminLockIcon();
+          document.getElementById('modal-admin-auth').classList.add('hidden');
+          switchMode('admin');
+          showToast('본사 관리자 모드로 전환되었습니다.');
+        } else {
+          document.getElementById('admin-pw-error').classList.remove('hidden');
+          document.getElementById('admin-pw-input').select();
+        }
+      };
+
+      document.getElementById('btn-confirm-auth').addEventListener('click', verifyAdminPw);
+      document.getElementById('admin-pw-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyAdminPw();
+      });
+      document.getElementById('btn-cancel-auth').addEventListener('click', () => {
+        document.getElementById('modal-admin-auth').classList.add('hidden');
+      });
+
+      document.getElementById('btn-lock-admin').addEventListener('click', () => {
+        state.adminUnlocked = false;
+        sessionStorage.removeItem(SESSION_ADMIN_AUTH);
+        updateAdminLockIcon();
+        switchMode('worker');
+        showToast('관리자 모드가 잠겼습니다.');
+      });
+
+      document.getElementById('btn-sync-sheet').addEventListener('click', () => syncAdminDataFromSheet(true));
+
+      // 관리자 월 선택 및 현장 검색
+      document.getElementById('admin-month-select').addEventListener('change', (e) => {
+        state.selectedAdminMonth = e.target.value;
+        renderAdminDashboard();
+      });
+
+      document.getElementById('admin-site-search').addEventListener('input', (e) => {
+        state.adminSiteQuery = e.target.value;
+        renderAdminDashboard();
+      });
+
+      btnWorker.addEventListener('click', () => switchMode('worker'));
+      btnAdmin.addEventListener('click', () => switchMode('admin'));
+
+      // 전체 양호 초기화
+      document.getElementById('btn-all-good').addEventListener('click', () => {
+        state.checklistValues = Array(ROLE_CHECKLISTS[state.selectedRole].length).fill('양호');
+        renderChecklist();
+        showToast('10개 항목을 모두 양호로 초기화했습니다.');
+      });
+
+      // 근로자 하단 탭
+      document.querySelectorAll('.worker-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.workerTab;
+          state.workerTab = target;
+          ['monthly', 'report', 'history'].forEach((t) => {
+            document.getElementById(`worker-tab-${t}`).classList.toggle('hidden', t !== target);
+          });
+          document.querySelectorAll('.worker-nav-btn').forEach((b) => {
+            const active = b.dataset.workerTab === target;
+            b.className = `worker-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
+              active ? 'text-mgBlue bg-sky-50 font-extrabold' : 'text-slate-500 hover:bg-slate-50 font-bold'
+            }`;
+          });
+          if (target === 'monthly') setTimeout(resizeSignatureCanvas, 50);
+          if (target === 'history') renderWorkerHistory();
+        });
+      });
+
+      // 관리자 서브 탭
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.adminTab;
+          state.adminTab = target;
+          ['sites', 'evidences', 'reports'].forEach((t) => {
+            document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== target);
+          });
+          document.querySelectorAll('.admin-tab-btn').forEach((b) => {
+            const active = b.dataset.adminTab === target;
+            b.className = `admin-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm transition ${
+              active ? 'font-extrabold bg-mgNavy text-white shadow' : 'font-bold text-slate-600 hover:bg-slate-100'
+            }`;
+          });
+        });
+      });
+
+      document.querySelectorAll('.site-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.siteFilter = btn.dataset.siteFilter;
+          document.querySelectorAll('.site-filter-btn').forEach((b) => {
+            const active = b.dataset.siteFilter === state.siteFilter;
+            b.className = `site-filter-btn px-2.5 py-1.5 rounded-lg text-xs font-bold ${
+              active ? 'bg-mgBlue text-white' : 'bg-slate-100 text-slate-600'
+            }`;
+          });
+          renderAdminDashboard();
+        });
+      });
+
+      // 월간 안전점검 제출
+      document.getElementById('btn-submit-monthly').addEventListener('click', async () => {
+        const siteSel = document.getElementById('monthly-site').value;
+        const customSite = document.getElementById('monthly-site-custom').value.trim();
+        const siteName = siteSel === '__custom__' ? customSite : siteSel;
+        const workerName = document.getElementById('monthly-worker-name').value.trim();
+        const opinion = document.getElementById('monthly-opinion').value.trim();
+
+        const items = ROLE_CHECKLISTS[state.selectedRole].map((text, idx) => ({
+          no: idx + 1,
+          text,
+          status: state.checklistValues[idx],
+        }));
+        const cautionItems = items.filter((i) => i.status === '주의·개선필요');
+        const naItems = items.filter((i) => i.status === '해당사항 없음');
+        const cautionCount = cautionItems.length;
+        const naCount = naItems.length;
+        const goodCount = items.length - cautionCount - naCount;
+
+        if (!siteName) return showToast('사업장명을 선택하거나 입력해 주세요.', true);
+        // 주의·개선필요 항목 선택 시 특이사항 필수 입력 검증
+        if (cautionCount > 0 && !opinion) {
+          const opinionEl = document.getElementById('monthly-opinion');
+          opinionEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => opinionEl.focus(), 300);
+          return showToast(`'주의·개선필요' 항목(${cautionItems.map((i) => `${i.no}번`).join(',')})의 상세 내용을 4번에 입력해 주세요.`, true);
+        }
+        if (!workerName) return showToast('점검자 성명을 입력해 주세요.', true);
+        if (!hasSigned) return showToast('전자서명란에 서명해 주세요.', true);
+
+        const btnSubmit = document.getElementById('btn-submit-monthly');
+        const originalBtnHtml = btnSubmit.innerHTML;
+        btnSubmit.disabled = true;
+        btnSubmit.innerHTML = '<span>⏳ 본사 구글 시트로 전송 중...</span>';
+
+        const summaryParts = [];
+        if (cautionCount > 0) {
+          summaryParts.push(`주의 ${cautionCount}건(${cautionItems.map((i) => `${i.no}번`).join(',')})`);
+        } else {
+          summaryParts.push(naCount > 0 ? `양호 ${goodCount}건` : `10항목 전체 양호`);
+        }
+        if (naCount > 0) {
+          summaryParts.push(`해당없음 ${naCount}건(${naItems.map((i) => `${i.no}번`).join(',')})`);
+        }
+        const checklistSummary = summaryParts.join(' / ');
+
+        const sigDataUrl = sigCanvas.toDataURL('image/png');
+        const nowStr = formatDateTime();
+        const monthLabel = getCurrentMonthLabel();
+
+        // 마지막 입력 정보 자동 기억 저장
+        saveLastProfile({
+          site: siteSel === '__custom__' ? '__custom__' : siteName,
+          customSite: siteSel === '__custom__' ? customSite : '',
+          role: state.selectedRole,
+          workerName,
+        });
+
+        const record = {
+          id: `mo-${Date.now()}`,
+          timestamp: nowStr,
+          month: monthLabel,
+          week: monthLabel,
+          site: siteName,
+          role: state.selectedRole,
+          workerName,
+          cautionCount,
+          naCount,
+          checklistSummary,
+          opinion: opinion || '특이사항 없음',
+          signature: sigDataUrl,
+        };
+
+        let syncMsg = '본사 구글 시트에 실시간 저장되었습니다.';
+        try {
+          const result = await sendToGoogleSheet({
+            action: 'submitMonthly',
+            month: monthLabel,
+            week: monthLabel,
+            site: siteName,
+            job: state.selectedRole,
+            name: workerName,
+            checklistSummary,
+            cautionCount,
+            memo: opinion || '특이사항 없음',
+            signature: sigDataUrl,
+            type: '월간점검',
+          });
+          if (result && result.status === 'success' && result.signUrl) {
+            record.signUrl = result.signUrl;
+          } else if (result && result.status === 'error') {
+            syncMsg = '기기에 저장되었으나 시트 오류: ' + result.message;
+            showToast('시트 전송 중 오류가 발생했습니다.', true);
+          }
+        } catch (err) {
+          console.error('구글 시트 전송 오류:', err);
+          syncMsg = '기기에 임시 저장됨 (네트워크 또는 Apps Script 권한 확인 필요)';
+          showToast('구글 시트 연결에 실패했습니다. (로컬 저장 완료)', true);
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.innerHTML = originalBtnHtml;
+        }
+
+        state.monthlyList.unshift(record);
+        saveLocalData();
+
+        document.getElementById('rcpt-sync-msg').textContent = syncMsg;
+        document.getElementById('rcpt-time').textContent = nowStr;
+        document.getElementById('rcpt-month').textContent = monthLabel;
+        document.getElementById('rcpt-site').textContent = siteName;
+        document.getElementById('rcpt-worker').textContent = `${state.selectedRole} · ${workerName}`;
+        document.getElementById('rcpt-sig').src = sigDataUrl;
+        document.getElementById('modal-receipt').classList.remove('hidden');
+
+        // 특이사항·체크리스트·서명만 초기화하고 사업장·직종·성명은 유지
+        document.getElementById('monthly-opinion').value = '';
+        state.checklistValues = Array(ROLE_CHECKLISTS[state.selectedRole].length).fill('양호');
+        renderChecklist();
+        clearSignature();
+        renderWorkerHistory();
+      });
+
+      // 위험제보 사진 첨부 (자동 리사이징·압축)
+      document.getElementById('report-photo-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          showToast('사진을 자동으로 압축하는 중...');
+          const compressed = await compressImageFile(file, 1024, 0.75);
+          state.reportPhotoDataUrl = compressed.dataUrl;
+          document.getElementById('report-photo-preview').src = compressed.dataUrl;
+          document.getElementById('report-photo-meta').textContent =
+            `압축 완료: ${formatBytes(compressed.originalSize)} → ${formatBytes(compressed.compressedSize)} (${compressed.width}×${compressed.height})`;
+          document.getElementById('report-photo-preview-wrap').classList.remove('hidden');
+          showToast(`사진 압축 완료 (${formatBytes(compressed.compressedSize)})`);
+        } catch (err) {
+          console.error('사진 압축 오류:', err);
+          showToast('사진을 처리하지 못했습니다. 다른 사진을 선택해 주세요.', true);
+        }
+      });
+
+      document.getElementById('btn-remove-photo').addEventListener('click', () => {
+        state.reportPhotoDataUrl = '';
+        document.getElementById('report-photo-input').value = '';
+        document.getElementById('report-photo-meta').textContent = '';
+        document.getElementById('report-photo-preview-wrap').classList.add('hidden');
+      });
+
+      // 위험제보 접수
+      document.getElementById('btn-submit-report').addEventListener('click', async () => {
+        const site = document.getElementById('report-site').value;
+        const location = document.getElementById('report-location').value.trim();
+        const description = document.getElementById('report-desc').value.trim();
+        const reporter = document.getElementById('report-reporter').value.trim();
+
+        if (!site) return showToast('사업장을 선택해 주세요.', true);
+        if (!location) return showToast('상세 위치를 입력해 주세요.', true);
+        if (!description) return showToast('위험 내용을 입력해 주세요.', true);
+
+        const btnRep = document.getElementById('btn-submit-report');
+        const originalText = btnRep.textContent;
+        btnRep.disabled = true;
+        btnRep.textContent = '⏳ 본사 구글 시트로 접수 중...';
+
+        const newReport = {
+          id: `rep-${Date.now()}`,
+          timestamp: formatDateTime(),
+          site,
+          location,
+          type: state.selectedReportType,
+          urgency: state.selectedUrgency,
+          description,
+          reporter: reporter || '익명',
+          photo: state.reportPhotoDataUrl,
+          status: '접수중',
+          actionNote: '',
+        };
+
+        let toastMsg = '🚨 위험제보가 본사 구글 시트에 접수되었습니다.';
+        let isErr = false;
+        try {
+          const result = await sendToGoogleSheet({
+            action: 'submitReport',
+            site,
+            location,
+            reportType: state.selectedReportType,
+            urgency: state.selectedUrgency,
+            description,
+            reporter: reporter || '익명',
+            signature: state.reportPhotoDataUrl || '',
+            type: '위험제보',
+          });
+          if (result && result.status === 'success' && result.signUrl) {
+            newReport.photoUrl = result.signUrl;
+          } else if (result && result.status === 'error') {
+            toastMsg = '기기에 저장됨 (시트 오류: ' + result.message + ')';
+            isErr = true;
+          }
+        } catch (err) {
+          console.error('위험제보 전송 오류:', err);
+          toastMsg = '기기에 임시 저장됨 (구글 시트 연결 확인 필요)';
+          isErr = true;
+        } finally {
+          btnRep.disabled = false;
+          btnRep.textContent = originalText;
+        }
+
+        state.reportList.unshift(newReport);
+        saveLocalData();
+
+        document.getElementById('report-location').value = '';
+        document.getElementById('report-desc').value = '';
+        state.reportPhotoDataUrl = '';
+        document.getElementById('report-photo-input').value = '';
+        document.getElementById('report-photo-meta').textContent = '';
+        document.getElementById('report-photo-preview-wrap').classList.add('hidden');
+
+        renderWorkerHistory();
+        showToast(toastMsg, isErr);
+      });
+
+      document.getElementById('btn-close-receipt').addEventListener('click', () => {
+        document.getElementById('modal-receipt').classList.add('hidden');
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', exportEvidencesToCsv);
+
+      window.addEventListener('resize', () => {
+        if (state.mode === 'worker' && state.workerTab === 'monthly') {
+          resizeSignatureCanvas();
+        }
+      });
+    }
+
+    // =========================================================================
+    // PWA (홈 화면 앱 아이콘 설치) 제어
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIosDevice() {
+      return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    }
+
+    function initPwa() {
+      // Service Worker 등록
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('SW 등록 생략:', err);
+        });
+      }
+
+      const banner = document.getElementById('pwa-install-banner');
+      const btnInstall = document.getElementById('btn-pwa-install');
+      const btnDismiss = document.getElementById('btn-pwa-dismiss');
+      const iosModal = document.getElementById('modal-ios-pwa');
+      const btnCloseIos = document.getElementById('btn-close-ios-pwa');
+
+      if (!banner || isStandaloneApp() || sessionStorage.getItem('mg_pwa_dismissed') === 'true') {
+        return;
+      }
+
+      // Android / Chrome 설치 이벤트 수신
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        banner.classList.remove('hidden');
+      });
+
+      // iOS Safari에서는 안내 배너 표시
+      if (isIosDevice()) {
+        banner.classList.remove('hidden');
+      }
+
+      btnInstall.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (outcome === 'accepted') {
+            banner.classList.add('hidden');
+            showToast('홈 화면에 MG안전관리 앱이 추가되었습니다!');
+          }
+        } else if (isIosDevice()) {
+          iosModal.classList.remove('hidden');
+        } else {
+          showToast('브라우저 우측 상단 메뉴(⋮)에서 [홈 화면에 추가]를 눌러주세요.');
+        }
+      });
+
+      btnDismiss.addEventListener('click', () => {
+        banner.classList.add('hidden');
+        sessionStorage.setItem('mg_pwa_dismissed', 'true');
+      });
+
+      btnCloseIos.addEventListener('click', () => {
+        iosModal.classList.add('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        banner.classList.add('hidden');
+        deferredInstallPrompt = null;
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('current-month-label').textContent = getCurrentMonthLabel();
+      document.getElementById('banner-month-badge').textContent = `${getCurrentMonthLabel()} · 월간 안전점검`;
+      loadLocalData();
+      updateAdminLockIcon();
+      populateSiteSelects();
+      populateAdminMonthSelect();
+      renderRoleButtons();
+      renderChecklist();
+      renderReportControls();
+      renderWorkerHistory();
+      initSignaturePad();
+      bindEvents();
+      initPwa();
+    });
+  </script>
+</body>
+</html>

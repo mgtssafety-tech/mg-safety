@@ -1,0 +1,25 @@
+{
+  "name": "MG토탈서비스 안전관리 (월간점검)",
+  "short_name": "MG안전관리",
+  "description": "MG토탈서비스 현장 월간 안전보건점검 및 위험제보 앱",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B2A5B",
+  "theme_color": "#0B2A5B",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
