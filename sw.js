@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mg-safety-pwa-v2';
+const CACHE_NAME = 'mg-safety-pwa-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -14,7 +14,6 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Google Apps Script API 요청은 캐시하지 않고 바로 네트워크로 전달
   if (event.request.method !== 'GET' || event.request.url.includes('script.google.com')) {
     return;
   }
